@@ -1,7 +1,6 @@
 from typing import List, Dict, Any
 from langchain.schema import BaseMessage, HumanMessage, SystemMessage
-from langgraph import StateGraph, END
-from langgraph.graph import MessageGraph
+from langgraph.graph import StateGraph, END
 import json
 
 from agents.llm_client import OpenRouterClient
@@ -17,14 +16,15 @@ class NewsletterAgents:
     def _create_agent_graph(self) -> StateGraph:
         """Create the multi-agent workflow graph using LangGraph"""
         
-        # Define the state structure
-        class NewsletterState:
-            def __init__(self):
-                self.raw_articles: List[Dict] = []
-                self.research_summary: str = ""
-                self.key_insights: str = ""
-                self.opinion_analysis: str = ""
-                self.final_newsletter: str = ""
+        # Define the state structure as a dictionary
+        from typing import TypedDict
+        
+        class NewsletterState(TypedDict):
+            raw_articles: List[Dict]
+            research_summary: str
+            key_insights: str
+            opinion_analysis: str
+            final_newsletter: str
         
         # Create workflow graph
         workflow = StateGraph(NewsletterState)

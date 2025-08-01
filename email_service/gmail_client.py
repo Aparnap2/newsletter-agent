@@ -11,6 +11,7 @@ from google.oauth2.credentials import Credentials
 from google_auth_oauthlib.flow import InstalledAppFlow
 from googleapiclient.discovery import build
 from googleapiclient.errors import HttpError
+import markdown2
 
 from utils.logger import setup_logger
 from config import config
@@ -19,6 +20,7 @@ logger = setup_logger(__name__)
 
 class GmailClient:
     SCOPES = ['https://www.googleapis.com/auth/gmail.send']
+    OAUTH_PORT = 8090  # Static port for OAuth redirect
     
     def __init__(self):
         self.credentials_path = config.GMAIL_CREDENTIALS_PATH
@@ -57,7 +59,7 @@ class GmailClient:
                 flow = InstalledAppFlow.from_client_secrets_file(
                     self.credentials_path, self.SCOPES
                 )
-                creds = flow.run_local_server(port=0)
+                creds = flow.run_local_server(port=self.OAUTH_PORT)
             
             # Save the credentials for the next run
             with open(self.token_path, 'w') as token:
@@ -131,19 +133,20 @@ class GmailClient:
             return False
     
     def format_newsletter_html(self, newsletter_content: str, subject: str) -> str:
-        """Format newsletter content as HTML email"""
+        """Format newsletter content as beautiful HTML email"""
+        logger.info(f"Formatting newsletter content length: {len(newsletter_content)}")
+        if newsletter_content:
+            logger.info(f"Content preview: {newsletter_content[:200]}...")
         
-        # Convert markdown-style formatting to HTML
-        html_content = newsletter_content.replace('\n', '<br>')
+        if not newsletter_content.strip():
+            html_content = "<p>No content available</p>"
+        else:
+            html_content = markdown2.markdown(newsletter_content, extras=["tables", "fenced-code-blocks", "break-on-newline"])
         
-        # Replace markdown headers with HTML headers
-        import re
-        html_content = re.sub(r'\*\*(.*?)\*\*', r'<strong>\1</strong>', html_content)
-        html_content = re.sub(r'# (.*?)<br>', r'<h1>\1</h1>', html_content)
-        html_content = re.sub(r'## (.*?)<br>', r'<h2>\1</h2>', html_content)
-        html_content = re.sub(r'### (.*?)<br>', r'<h3>\1</h3>', html_content)
+        logger.info(f"HTML content length after markdown conversion: {len(html_content)}")
+        if html_content:
+            logger.info(f"HTML preview: {html_content[:200]}...")
         
-        # Create full HTML template
         html_template = f"""
         <!DOCTYPE html>
         <html>
@@ -152,61 +155,57 @@ class GmailClient:
             <meta name="viewport" content="width=device-width, initial-scale=1.0">
             <title>{subject}</title>
             <style>
-                body {{
-                    font-family: Arial, sans-serif;
-                    line-height: 1.6;
-                    color: #333;
-                    max-width: 600px;
-                    margin: 0 auto;
-                    padding: 20px;
-                }}
-                h1 {{
-                    color: #2c3e50;
-                    border-bottom: 2px solid #3498db;
-                    padding-bottom: 10px;
-                }}
-                h2 {{
-                    color: #34495e;
-                    margin-top: 30px;
-                }}
-                h3 {{
-                    color: #7f8c8d;
-                }}
-                .header {{
-                    background-color: #f8f9fa;
-                    padding: 20px;
-                    border-radius: 5px;
-                    margin-bottom: 20px;
-                }}
-                .footer {{
-                    margin-top: 40px;
-                    padding-top: 20px;
-                    border-top: 1px solid #eee;
-                    font-size: 12px;
-                    color: #666;
-                }}
-                a {{
-                    color: #3498db;
-                    text-decoration: none;
-                }}
-                a:hover {{
-                    text-decoration: underline;
+                * {{ margin: 0; padding: 0; box-sizing: border-box; }}
+                body {{ font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); padding: 20px; }}
+                .container {{ max-width: 650px; margin: 0 auto; background: #ffffff; border-radius: 20px; overflow: hidden; box-shadow: 0 20px 40px rgba(0,0,0,0.1); }}
+                .header {{ background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white; padding: 40px 30px; text-align: center; }}
+                .header h1 {{ font-size: 28px; font-weight: 700; margin-bottom: 10px; text-shadow: 0 2px 4px rgba(0,0,0,0.3); }}
+                .header .date {{ font-size: 16px; opacity: 0.9; font-weight: 300; }}
+                .content {{ padding: 40px 30px; }}
+                .content h2 {{ color: #2c3e50; font-size: 24px; margin: 30px 0 15px 0; padding-bottom: 10px; border-bottom: 3px solid #667eea; display: inline-block; }}
+                .content h3 {{ color: #34495e; font-size: 20px; margin: 25px 0 10px 0; }}
+                .content p {{ color: #555; line-height: 1.8; margin-bottom: 15px; font-size: 16px; }}
+                .content ul {{ margin: 15px 0; padding-left: 20px; }}
+                .content li {{ color: #555; line-height: 1.7; margin-bottom: 8px; }}
+                .highlight {{ background: linear-gradient(120deg, #a8edea 0%, #fed6e3 100%); padding: 20px; border-radius: 15px; margin: 20px 0; border-left: 5px solid #667eea; }}
+                .article-card {{ background: #f8f9fa; padding: 20px; border-radius: 12px; margin: 15px 0; border-left: 4px solid #667eea; transition: transform 0.2s; }}
+                .article-card:hover {{ transform: translateY(-2px); box-shadow: 0 5px 15px rgba(0,0,0,0.1); }}
+                .footer {{ background: #2c3e50; color: white; padding: 30px; text-align: center; }}
+                .footer p {{ margin-bottom: 10px; opacity: 0.8; }}
+                .social-links {{ margin-top: 20px; }}
+                .social-links a {{ color: #667eea; text-decoration: none; margin: 0 10px; font-weight: 500; }}
+                a {{ color: #667eea; text-decoration: none; font-weight: 500; }}
+                a:hover {{ text-decoration: underline; }}
+                .emoji {{ font-size: 1.2em; }}
+                @media (max-width: 600px) {{
+                    .container {{ margin: 10px; border-radius: 15px; }}
+                    .header, .content {{ padding: 25px 20px; }}
+                    .header h1 {{ font-size: 24px; }}
+                    .content h2 {{ font-size: 20px; }}
                 }}
             </style>
         </head>
         <body>
-            <div class="header">
-                <h1>{config.NEWSLETTER_TITLE}</h1>
-                <p><strong>Date:</strong> {datetime.now().strftime('%B %d, %Y')}</p>
-            </div>
-            
-            <div class="content">
-                {html_content}
-            </div>
-            
-            <div class="footer">
-                <p>This newsletter was generated by an AI agent. For questions or feedback, please reply to this email.</p>
-                <p><em>Generated on {datetime.now().strftime('%Y-%m-%d at %H:%M:%S')}</em></p>
+            <div class="container">
+                <div class="header">
+                    <h1><span class="emoji">🤖</span> {config.NEWSLETTER_TITLE} <span class="emoji">📧</span></h1>
+                    <div class="date">📅 {datetime.now().strftime('%B %d, %Y')}</div>
+                </div>
+                
+                <div class="content">
+                    {html_content}
+                </div>
+                
+                <div class="footer">
+                    <p><span class="emoji">🚀</span> Powered by AI • Generated with ❤️</p>
+                    <p>This newsletter was automatically generated by our AI agent</p>
+                    <div class="social-links">
+                        <a href="#">📧 Reply</a> • <a href="#">🔗 Share</a> • <a href="#">⚙️ Settings</a>
+                    </div>
+                    <p style="font-size: 12px; margin-top: 15px; opacity: 0.6;">
+                        Generated on {datetime.now().strftime('%Y-%m-%d at %H:%M:%S')}
+                    </p>
+                </div>
             </div>
         </body>
         </html>

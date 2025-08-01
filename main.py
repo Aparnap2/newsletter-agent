@@ -22,7 +22,7 @@ def print_banner():
     ║                    24/7 AI Newsletter Agent                  ║
     ║                                                              ║
     ║  Automated AI-powered newsletter generation and delivery     ║
-    ║  Built with Crawl4AI, LangGraph, OpenRouter & Gmail API     ║
+    ║  Built with Crawl4AI, LangGraph, OpenRouter & Gmail API      ║
     ╚══════════════════════════════════════════════════════════════╝
     """
     print(banner)

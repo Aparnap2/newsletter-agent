@@ -49,6 +49,10 @@ class NewsletterScheduler:
             agent_results = self.agents.process_articles(all_articles)
             
             final_newsletter = agent_results.get("final_newsletter", "")
+            logger.info(f"Generated newsletter content length: {len(final_newsletter)}")
+            if final_newsletter:
+                logger.info(f"Newsletter preview: {final_newsletter[:200]}...")
+            
             if not final_newsletter:
                 logger.error("Failed to generate newsletter content")
                 return
