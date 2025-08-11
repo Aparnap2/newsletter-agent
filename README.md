@@ -1,5 +1,13 @@
 # 24/7 AI Newsletter Agent 🤖📧
 
+
+
+https://github.com/user-attachments/assets/c1cfb8bb-b195-4446-8fef-9bb7278ea797
+
+
+
+
+
 An intelligent, automated newsletter generation system that crawls the web for AI and tech news, processes it through multiple AI agents, and delivers personalized newsletters via email.
 
 ## 🚀 Features
